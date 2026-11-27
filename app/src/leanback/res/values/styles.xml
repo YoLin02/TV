@@ -58,6 +58,13 @@
         <item name="android:layout_marginEnd">8dp</item>
     </style>
 
+    <style name="Control.VodMenu" parent="Control">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:nextFocusUp">@null</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
     <style name="PlaybackDialogHeader">
         <item name="android:paddingStart">@dimen/playback_dialog_inset</item>
         <item name="android:paddingTop">16dp</item>

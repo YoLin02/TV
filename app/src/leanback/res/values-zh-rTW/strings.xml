@@ -1,5 +1,9 @@
 <resources xmlns:xliff="http://schemas.android.com/apk/res-auto">
 
+    <string name="play_more_options">更多播放選項</string>
+    <string name="play_vod_engine">播放核心 · %1$s</string>
+    <string name="play_vod_aspect_ratio">畫面比例 · %1$s</string>
+
     <!-- Home -->
     <string name="home_vod">點播</string>
     <string name="home_live">直播</string>

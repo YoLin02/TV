@@ -14,6 +14,7 @@ public class CustomUpDownView extends MaterialTextView {
 
     private UpListener upListener;
     private DownListener downListener;
+    private boolean adjustHorizontally;
 
     public CustomUpDownView(@NonNull Context context) {
         super(context);
@@ -31,20 +32,23 @@ public class CustomUpDownView extends MaterialTextView {
         this.downListener = downListener;
     }
 
-    private boolean hasEvent(KeyEvent event) {
-        return KeyUtil.isActionDown(event) && ((upListener != null && KeyUtil.isUpKey(event)) || (downListener != null && KeyUtil.isDownKey(event)));
+    public void setAdjustHorizontally(boolean adjustHorizontally) {
+        this.adjustHorizontally = adjustHorizontally;
     }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (hasEvent(event)) return onKeyDown(event);
-        else return super.dispatchKeyEvent(event);
-    }
-
-    private boolean onKeyDown(KeyEvent event) {
-        if (upListener != null && KeyUtil.isUpKey(event)) upListener.onUp();
-        if (downListener != null && KeyUtil.isDownKey(event)) downListener.onDown();
-        return true;
+        if (KeyUtil.isActionDown(event)) {
+            if (upListener != null && (adjustHorizontally ? KeyUtil.isRightKey(event) : KeyUtil.isUpKey(event))) {
+                upListener.onUp();
+                return true;
+            }
+            if (downListener != null && (adjustHorizontally ? KeyUtil.isLeftKey(event) : KeyUtil.isDownKey(event))) {
+                downListener.onDown();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     public interface UpListener {

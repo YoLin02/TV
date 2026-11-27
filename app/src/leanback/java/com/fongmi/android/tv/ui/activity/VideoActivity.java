@@ -270,7 +270,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     private void setScale(int scale) {
         mVod.setScale(scale);
         mBinding.player.setResizeMode(PlayerSetting.getScaleMode(scale));
-        mBinding.control.action.scale.setText(ResUtil.getStringArray(R.array.select_scale)[scale]);
+        mBinding.control.more.scale.setText(getString(R.string.play_vod_aspect_ratio, ResUtil.getStringArray(R.array.select_scale)[scale]));
     }
 
     @Override
@@ -343,34 +343,42 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         mBinding.change.setOnClickListener(view -> onChange());
         mBinding.content.setOnClickListener(view -> onContent());
         mBinding.control.action.text.setOnClickListener(this::onTrack);
-        mBinding.control.action.audio.setOnClickListener(this::onTrack);
-        mBinding.control.action.video.setOnClickListener(this::onTrack);
-        mBinding.control.action.ending.setUpListener(this::onEndingAdd);
-        mBinding.control.action.ending.setDownListener(this::onEndingSub);
-        mBinding.control.action.opening.setUpListener(this::onOpeningAdd);
-        mBinding.control.action.opening.setDownListener(this::onOpeningSub);
+        mBinding.control.more.audio.setOnClickListener(this::onTrack);
+        mBinding.control.more.video.setOnClickListener(this::onTrack);
+        mBinding.control.more.ending.setUpListener(this::onEndingAdd);
+        mBinding.control.more.ending.setDownListener(this::onEndingSub);
+        mBinding.control.more.opening.setUpListener(this::onOpeningAdd);
+        mBinding.control.more.opening.setDownListener(this::onOpeningSub);
+        mBinding.control.action.playPause.setOnClickListener(view -> {
+            togglePlayback();
+            setR1Callback();
+        });
+        mBinding.control.action.moreButton.setOnClickListener(view -> {
+            if (isMoreVisible()) closeMore();
+            else showMore(null);
+        });
         mBinding.control.action.next.setOnClickListener(view -> checkNext());
         mBinding.control.action.prev.setOnClickListener(view -> checkPrev());
-        mBinding.control.action.scale.setOnClickListener(view -> onScale());
+        mBinding.control.more.scale.setOnClickListener(view -> onScale());
         mBinding.control.action.speed.setOnClickListener(view -> onSpeed());
         mBinding.control.action.speed.setUpListener(() -> PlaybackAction.adjustSpeed(player(), mBinding.widget.message, true));
         mBinding.control.action.speed.setDownListener(() -> PlaybackAction.adjustSpeed(player(), mBinding.widget.message, false));
-        mBinding.control.action.reset.setOnClickListener(view -> onReset());
-        mBinding.control.action.replay.setOnClickListener(view -> onReplay());
-        mBinding.control.action.parse.setOnClickListener(view -> onParse());
-        mBinding.control.action.player.setOnClickListener(view -> onPlayer());
-        mBinding.control.action.decoder.setOnClickListener(view -> onDecoder());
-        mBinding.control.action.ending.setOnClickListener(view -> onEnding());
-        mBinding.control.action.repeat.setOnClickListener(view -> onRepeat());
-        mBinding.control.action.danmaku.setOnClickListener(view -> onDanmaku());
-        mBinding.control.action.edition.setOnClickListener(view -> onEdition());
-        mBinding.control.action.chapter.setOnClickListener(view -> onChapter());
-        mBinding.control.action.discMenu.setOnClickListener(this::onDiscMenu);
-        mBinding.control.action.discMenu.setOnLongClickListener(this::onDiscMenuLong);
-        mBinding.control.action.opening.setOnClickListener(view -> onOpening());
+        mBinding.control.more.reset.setOnClickListener(view -> onReset());
+        mBinding.control.more.replay.setOnClickListener(view -> onReplay());
+        mBinding.control.more.parse.setOnClickListener(view -> onParse());
+        mBinding.control.more.player.setOnClickListener(view -> onPlayer());
+        mBinding.control.more.decoder.setOnClickListener(view -> onDecoder());
+        mBinding.control.more.ending.setOnClickListener(view -> onEnding());
+        mBinding.control.more.repeat.setOnClickListener(view -> onRepeat());
+        mBinding.control.more.danmaku.setOnClickListener(view -> onDanmaku());
+        mBinding.control.more.edition.setOnClickListener(view -> onEdition());
+        mBinding.control.more.chapter.setOnClickListener(view -> onChapter());
+        mBinding.control.more.discMenu.setOnClickListener(this::onDiscMenu);
+        mBinding.control.more.discMenu.setOnLongClickListener(this::onDiscMenuLong);
+        mBinding.control.more.opening.setOnClickListener(view -> onOpening());
         mBinding.control.action.speed.setOnLongClickListener(view -> onSpeedLong());
-        mBinding.control.action.ending.setOnLongClickListener(view -> onEndingReset());
-        mBinding.control.action.opening.setOnLongClickListener(view -> onOpeningReset());
+        mBinding.control.more.ending.setOnLongClickListener(view -> onEndingReset());
+        mBinding.control.more.opening.setOnLongClickListener(view -> onOpeningReset());
         mBinding.video.setOnTouchListener((view, event) -> mInput.onTouchEvent(event));
         mBinding.flag.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
@@ -414,15 +422,18 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     private void setVideoView() {
-        setSeekNextFocusDown(R.id.next);
+        setSeekNextFocusDown(R.id.play_pause);
         setActionFocusBoundary(mBinding.control.action.getRoot());
-        PlayerEngineDialog.setText(mBinding.control.action.player);
-        mBinding.control.action.danmaku.setVisibility(DanmakuSetting.isLoad() ? View.VISIBLE : View.GONE);
+        mBinding.control.more.opening.setAdjustHorizontally(true);
+        mBinding.control.more.ending.setAdjustHorizontally(true);
+        setPlaybackMode();
+        mBinding.control.more.danmaku.setVisibility(DanmakuSetting.isLoad() ? View.VISIBLE : View.GONE);
     }
 
     private void setPlaybackMode() {
         if (isWebPlaybackActive()) return;
-        PlaybackAction.setPlaybackMode(player(), mBinding.control.action.player);
+        String engine = PlaybackAction.getEngineText(service() == null ? null : player());
+        mBinding.control.more.player.setText(getString(R.string.play_vod_engine, engine));
     }
 
     private void setViewModel() {
@@ -742,8 +753,8 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     @Override
     public void renderHistory(History history) {
         mHistory = history;
-        mBinding.control.action.opening.setText(openingText(history.getOpening()));
-        mBinding.control.action.ending.setText(endingText(history.getEnding()));
+        mBinding.control.more.opening.setText(openingText(history.getOpening()));
+        mBinding.control.more.ending.setText(endingText(history.getEnding()));
         setScale(getScale());
         setPartAdapter();
     }
@@ -751,7 +762,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     @Override
     public void renderUseParse(boolean useParse) {
         setUseParse(useParse);
-        mBinding.control.action.parse.setVisibility(isUseParse() ? View.VISIBLE : View.GONE);
+        mBinding.control.more.parse.setVisibility(isUseParse() ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -990,12 +1001,12 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     private void onRepeat() {
         player().setRepeatOne(!player().isRepeatOne());
-        mBinding.control.action.repeat.setSelected(player().isRepeatOne());
+        mBinding.control.more.repeat.setSelected(player().isRepeatOne());
     }
 
     @Override
     public void onRepeatModeChanged(int repeatMode) {
-        mBinding.control.action.repeat.setSelected(player().isRepeatOne());
+        mBinding.control.more.repeat.setSelected(player().isRepeatOne());
     }
 
     private void checkNext() {
@@ -1076,11 +1087,12 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     private void setOpening(long opening) {
         mVod.setOpening(opening);
-        mBinding.control.action.opening.setText(openingText(opening));
+        mBinding.control.more.opening.setText(openingText(opening));
     }
 
     private String openingText(long opening) {
-        return opening <= 0 ? getString(R.string.play_op) : Util.timeMs(opening);
+        String title = getString(R.string.play_op);
+        return opening <= 0 ? title : title + " · " + Util.timeMs(opening);
     }
 
     private void onEnding() {
@@ -1104,11 +1116,12 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     private void setEnding(long ending) {
         mVod.setEnding(ending);
-        mBinding.control.action.ending.setText(endingText(ending));
+        mBinding.control.more.ending.setText(endingText(ending));
     }
 
     private String endingText(long ending) {
-        return ending <= 0 ? getString(R.string.play_ed) : Util.timeMs(ending);
+        String title = getString(R.string.play_ed);
+        return ending <= 0 ? title : title + " · " + Util.timeMs(ending);
     }
 
     private void onPlayer() {
@@ -1197,13 +1210,37 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         mInput.cancelSeek();
         updateDiscMenuVisibility();
         mBinding.control.getRoot().setVisibility(View.VISIBLE);
+        if (service() != null) updatePlayPause(isPlayingForControls());
         view.requestFocus();
         setR1Callback();
     }
 
     private void hideControl() {
         mBinding.control.getRoot().setVisibility(View.GONE);
+        mBinding.control.more.getRoot().setVisibility(View.GONE);
         App.removeCallbacks(mR1);
+    }
+
+    private boolean isMoreVisible() {
+        return isVisible(mBinding.control.more.getRoot());
+    }
+
+    private void showMore(@Nullable View target) {
+        var menu = mBinding.control.more.getRoot();
+        menu.setVisibility(View.VISIBLE);
+        // A web source may expose no native playback options.
+        if ((target != null && target.requestFocus()) || menu.getChildAt(0).requestFocus(View.FOCUS_DOWN)) {
+            mFocus2 = mBinding.control.action.moreButton;
+            App.removeCallbacks(mR1);
+        } else {
+            closeMore();
+        }
+    }
+
+    private void closeMore() {
+        mBinding.control.more.getRoot().setVisibility(View.GONE);
+        mBinding.control.action.moreButton.requestFocus();
+        setR1Callback();
     }
 
     private void hideCenter() {
@@ -1217,7 +1254,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     private void setR1Callback() {
-        if (isScrubbing()) return;
+        if (isScrubbing() || isMoreVisible()) return;
         App.post(mR1, Constant.INTERVAL_HIDE);
     }
 
@@ -1396,11 +1433,11 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     private void updateDiscMenuVisibility() {
-        View button = mBinding.control.action.discMenu;
+        View button = mBinding.control.more.discMenu;
         boolean focused = button.hasFocus();
         boolean available = hasDiscMenu();
         button.setVisibility(available ? View.VISIBLE : View.GONE);
-        if (!available && focused && mBinding.control.getRoot().getVisibility() == View.VISIBLE) mBinding.control.action.opening.requestFocus();
+        if (!available && focused && mBinding.control.getRoot().getVisibility() == View.VISIBLE) mBinding.control.more.opening.requestFocus();
     }
 
     @Override
@@ -1512,12 +1549,12 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     @Override
     protected void onWebPlaybackChanged(boolean active) {
-        PlaybackAction.setWebPlaybackMode(active, mBinding.control.action.player, mBinding.control.action.decoder, mBinding.control.action.reset, mBinding.control.action.replay, mBinding.control.action.repeat, mBinding.control.action.speed, mBinding.control.action.scale, mBinding.control.action.text, mBinding.control.action.audio, mBinding.control.action.video, mBinding.control.action.danmaku, mBinding.control.action.edition, mBinding.control.action.chapter, mBinding.control.action.opening, mBinding.control.action.ending);
+        PlaybackAction.setWebPlaybackMode(active, mBinding.control.more.player, mBinding.control.more.decoder, mBinding.control.more.reset, mBinding.control.more.replay, mBinding.control.more.repeat, mBinding.control.action.speed, mBinding.control.more.scale, mBinding.control.action.text, mBinding.control.more.audio, mBinding.control.more.video, mBinding.control.more.danmaku, mBinding.control.more.edition, mBinding.control.more.chapter, mBinding.control.more.opening, mBinding.control.more.ending);
         if (!active) {
             setPlaybackMode();
             setTrackVisible();
             setMediaOptionVisible();
-            mBinding.control.action.danmaku.setVisibility(DanmakuSetting.isLoad() ? View.VISIBLE : View.GONE);
+            mBinding.control.more.danmaku.setVisibility(DanmakuSetting.isLoad() ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -1534,12 +1571,12 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     private void setTrackVisible() {
         if (isWebPlaybackActive()) return;
-        PlaybackAction.setTracks(player(), mBinding.control.action.text, mBinding.control.action.audio, mBinding.control.action.video);
+        PlaybackAction.setTracks(player(), mBinding.control.action.text, mBinding.control.more.audio, mBinding.control.more.video);
     }
 
     private void setMediaOptionVisible() {
         if (isWebPlaybackActive()) return;
-        PlaybackAction.setMediaOptions(player(), mBinding.control.action.edition, mBinding.control.action.chapter);
+        PlaybackAction.setMediaOptions(player(), mBinding.control.more.edition, mBinding.control.more.chapter);
     }
 
     @Override
@@ -1565,6 +1602,11 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         if (!player().isEmpty() && isIdle()) controller().prepare();
         if (isEnded() && isIsoPlaybackOngoing()) controller().setPlayWhenReady(true);
         else controller().play();
+    }
+
+    private void updatePlayPause(boolean playing) {
+        mBinding.control.action.playPause.setImageResource(playing ? R.drawable.ic_vod_pause : R.drawable.ic_widget_play);
+        mBinding.control.action.playPause.setContentDescription(getString(playing ? R.string.pause : R.string.play));
     }
 
     private boolean isPlayingForControls() {
@@ -1605,7 +1647,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     private View getFocus2() {
-        return mFocus2 == null || !mFocus2.isAttachedToWindow() || mFocus2.getVisibility() != View.VISIBLE || mFocus2 == mBinding.control.action.opening || mFocus2 == mBinding.control.action.ending ? mBinding.control.action.next : mFocus2;
+        return mFocus2 == null || !mFocus2.isAttachedToWindow() || mFocus2.getVisibility() != View.VISIBLE ? mBinding.control.action.playPause : mFocus2;
     }
 
     @Override
@@ -1620,8 +1662,14 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
             return true;
         }
         if (isFullscreen() && KeyUtil.isMenuKey(event)) onToggle();
-        if (isVisible(mBinding.control.getRoot())) setR1Callback();
-        if (isVisible(mBinding.control.getRoot())) mFocus2 = getCurrentFocus();
+        if (isMoreVisible() && (KeyUtil.isUpKey(event) || KeyUtil.isDownKey(event) || KeyUtil.isLeftKey(event) || KeyUtil.isRightKey(event))) {
+            mBinding.control.more.getRoot().dispatchKeyEvent(event);
+            return true;
+        }
+        if (isVisible(mBinding.control.getRoot()) && !isMoreVisible()) {
+            setR1Callback();
+            mFocus2 = getCurrentFocus();
+        }
         if (isFullscreen() && isGone(mBinding.control.getRoot()) && service() != null && mInput.onKeyEvent(event)) return true;
         if (KeyUtil.isMediaFastForward(event)) return onSeekForward();
         if (KeyUtil.isMediaRewind(event)) return onSeekBack();
@@ -1662,9 +1710,13 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     public void onKeyUp() {
         long position = player().getPosition();
         long duration = player().getDuration();
-        if (player().canSetOpening(position, duration)) showControl(mBinding.control.action.opening);
-        else if (player().canSetEnding(position, duration)) showControl(mBinding.control.action.ending);
-        else showControl(getFocus2());
+        if (player().canSetOpening(position, duration)) {
+            showControl(mBinding.control.action.moreButton);
+            showMore(mBinding.control.more.opening);
+        } else if (player().canSetEnding(position, duration)) {
+            showControl(mBinding.control.action.moreButton);
+            showMore(mBinding.control.more.ending);
+        } else showControl(getFocus2());
     }
 
     @Override
@@ -1674,10 +1726,15 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     @Override
     public void onKeyCenter() {
+        togglePlayback();
+        hideControl();
+    }
+
+    private void togglePlayback() {
+        if (service() == null) return;
         if (isPlayingForControls()) onPaused();
         else if (!isWebPlaybackActive() && player().isEmpty()) onRefresh();
         else onPlay();
-        hideControl();
     }
 
     @Override
@@ -1712,7 +1769,9 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     @Override
     protected void onBackInvoked() {
-        if (handleWebViewNavigation()) {
+        if (isMoreVisible()) {
+            closeMore();
+        } else if (handleWebViewNavigation()) {
             return;
         } else if (isVisible(mBinding.control.getRoot())) {
             hideControl();
